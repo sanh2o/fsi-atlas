@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>5-City Urban FSI &amp; Building Atlas · IndiaGeoHarness</title>
+  <meta name="description" content="Compare Microsoft GlobalMLBuildingFootprints coverage, built-up sq footage, occupancy, and statutory FSI rules across Mumbai, Pune, Bengaluru, Hyderabad (uncapped GO 168), and Chennai.">
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --paper: #fffdf9;
+      --ink: #162229;
+      --muted: #55646c;
+      --line: #d8d3c8;
+      --teal: #0f5c5c;
+      --teal-soft: #e3f0ee;
+      --amber: #b45309;
+      --red: #b91c1c;
+      --blue: #1d4ed8;
+      --violet: #6d28d9;
+      --serif: Georgia, "Times New Roman", serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .masthead { background: #14282b; color: #f6f4ef; padding: 18px 22px 16px; border-bottom: 3px solid #9cc7c4; }
+    .wrap { max-width: 1320px; margin: 0 auto; }
+    .kicker { font: 600 11px/1.2 var(--mono); text-transform: uppercase; letter-spacing: .12em; color: #9cc7c4; }
+    h1 { margin: 5px 0 6px; font: 700 clamp(22px, 2.8vw, 30px)/1.15 var(--serif); }
+    .sub { margin: 0; color: #d5e2e0; max-width: 920px; font-size: 13.8px; }
+    .nav-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+    .nav-link { color: #e2eeec; text-decoration: none; font: 600 12px/1 var(--mono); padding: 6px 10px; border: 1px solid rgba(156,199,196,.45); border-radius: 6px; }
+    .nav-link:hover { background: rgba(255,255,255,.1); }
+    .city-pill { cursor: pointer; border: 1px solid rgba(156,199,196,.55); background: transparent; color: #f6f4ef; border-radius: 999px; padding: 6px 13px; font-size: 12.5px; font-weight: 700; }
+    .city-pill.active { background: #f6f4ef; color: #14282b; border-color: #f6f4ef; }
+    main { padding: 18px 22px 44px; }
+    .compare-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .city-card { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; cursor: pointer; transition: border-color .12s, box-shadow .12s; }
+    .city-card:hover { border-color: var(--teal); }
+    .city-card.active { border-color: var(--teal); box-shadow: 0 0 0 2px var(--teal-soft); }
+    .cc-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+    .cc-name { font: 700 15.5px/1.2 var(--serif); }
+    .badge { font: 700 10px/1 var(--mono); padding: 3px 6px; border-radius: 4px; text-transform: uppercase; }
+    .b-cap { background: #e0f2fe; color: #075985; }
+    .b-uncap { background: #ede9fe; color: #5b21b6; }
+    .cc-metric { font: 700 18px/1.25 var(--mono); margin-top: 6px; }
+    .cc-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 15px 17px; margin-bottom: 16px; }
+    .grid-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+    h2 { margin: 0 0 8px; font: 700 16.5px/1.25 var(--serif); }
+    .controls { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; align-items: center; }
+    button.pill { border: 1px solid var(--line); background: #f2efe8; color: var(--ink); border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    button.pill.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .map-box { position: relative; background: #e8ecef; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    canvas#fsi-map { display: block; width: 100%; height: 540px; cursor: crosshair; }
+    .tooltip { position: absolute; pointer-events: none; display: none; background: rgba(20,40,43,.95); color: #f8fafc; padding: 9px 11px; border-radius: 8px; font-size: 12px; line-height: 1.4; min-width: 215px; z-index: 10; }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 9px; font-size: 11.8px; color: var(--muted); }
+    .sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
+    .kpi { background: #f6f4ef; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+    .kpi span { display: block; font: 600 10.5px/1.2 var(--mono); color: var(--muted); text-transform: uppercase; }
+    .kpi b { font: 700 16px/1.25 var(--mono); }
+    .kpi small { display: block; font-size: 11px; color: var(--muted); }
+    .chart-svg { width: 100%; height: 225px; display: block; }
+    .table-scroll { max-height: 280px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; }
+    th { background: #f2efe8; font: 700 10.5px/1.2 var(--mono); color: var(--muted); text-transform: uppercase; position: sticky; top: 0; }
+    th:first-child, td:first-child { text-align: left; }
+    tr.wrow { cursor: pointer; }
+    tr.wrow:hover { background: #eef6f5; }
+    tr.wrow.sel { background: var(--teal-soft); font-weight: 700; }
+    .fig-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+    .fig-card { border: 1px solid var(--line); border-radius: 8px; background: #fff; overflow: hidden; }
+    .fig-card img { display: block; width: 100%; height: auto; }
+    .fig-card div { padding: 7px 10px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
+    .studio-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 14px; margin-bottom: 14px; }
+    .studio-card { border: 1px solid var(--line); border-radius: 10px; background: #fff; overflow: hidden; }
+    .studio-card img { display: block; width: 100%; height: auto; background: #0d151c; }
+    .studio-cap { padding: 10px 12px; font-size: 12.2px; color: var(--muted); border-top: 1px solid var(--line); }
+    .studio-cap > b { display: block; color: var(--ink); font: 700 13.5px/1.25 var(--serif); margin-bottom: 3px; }
+    .turntable-wrap { position: relative; background: #f3f2ee; cursor: grab; user-select: none; }
+    .turntable-wrap:active { cursor: grabbing; }
+    .turntable-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: #f6f4ef; border-top: 1px solid var(--line); font-size: 11.8px; }
+    .turntable-bar input[type=range] { flex: 1; min-width: 110px; }
+    .studio-card img.bp-svg { width: 100%; max-height: 460px; object-fit: contain; background: #fff; padding: 8px; display: none; }
+    footer { font-size: 12px; color: var(--muted); padding-top: 12px; border-top: 1px solid var(--line); }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap">
+      <div class="kicker">IndiaGeoHarness · Urban Form &amp; FSI Atlas (FSIAtlas Bundle)</div>
+      <h1>5-City Building Sq Footage, Occupancy &amp; Real FSI Rules</h1>
+      <p class="sub" id="hero-sub">Loading 5-city comparative audit across Mumbai (DCPR 2034), Pune (UDCPR 2020), Bengaluru (RMP 2015), Hyderabad (Uncapped GO 168), and Chennai (TNCDBR 2019)…</p>
+      <div class="nav-row">
+        <a class="nav-link" href="https://sanh2o.github.io/">&larr; FrontDoor</a>
+        <span style="flex:1"></span>
+        <div id="city-pills" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="compare-strip" id="compare-strip"></section>
+
+    <section class="grid-2">
+      <div class="panel">
+        <h2 id="map-title">Interactive 250 m Grid</h2>
+        <div class="controls" id="layer-btns">
+          <button class="pill active" data-layer="util">FSI Utilization</button>
+          <button class="pill" data-layer="real_fsi">Realized FSI</button>
+          <button class="pill" data-layer="perm_fsi">Statutory Cap / Env</button>
+          <button class="pill" data-layer="sqft_k">Sq Ft Density</button>
+          <button class="pill" data-layer="type_idx">Building Type</button>
+          <button class="pill" data-layer="people">People Supported</button>
+          <button class="pill" id="clear-ward" style="display:none;margin-left:auto;">Clear Ward</button>
+        </div>
+        <div class="map-box">
+          <canvas id="fsi-map"></canvas>
+          <div class="tooltip" id="map-tip"></div>
+        </div>
+        <div class="legend" id="map-legend"></div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="panel" style="margin-bottom:0;">
+          <h2 id="city-detail-title">Selected City Summary</h2>
+          <div class="kpi-grid" id="city-kpis"></div>
+          <svg id="tier-svg" class="chart-svg" viewBox="0 0 500 225"></svg>
+          <div style="font-size:11.5px;color:var(--muted)" id="tier-note"></div>
+        </div>
+
+        <div class="panel" style="margin-bottom:0;">
+          <h2 id="ward-title">Municipal Wards (Top by Built-Up Area — Click to Highlight)</h2>
+          <div class="table-scroll">
+            <table id="ward-table">
+              <thead>
+                <tr>
+                  <th>Ward</th><th>MS→All</th><th>M sq ft</th><th>Est Res</th><th>GHSL 25</th><th>Med FSI</th><th>Cap/Env</th><th>Headroom</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="studio3d">
+      <h2>3D City Sculpture Studio (Blender 4.2.3 Cycles + Sculta 0.4.7 CAD)</h2>
+      <p style="margin:0 0 12px;color:var(--muted);font-size:13px;">
+        Data-driven 3D maquettes built directly from our real computed outputs (zero hand-placed dummy blocks): all <b>5,220</b> Mumbai 250 m cells, all <b>24</b> BMC wards, and all <b>5</b> Indian metro FSI regimes.
+      </p>
+      <div class="studio-grid">
+        <div class="studio-card">
+          <img src="renders/mumbai_ms_gap_diptych.webp" alt="Microsoft audit diptych: missing South Mumbai vs conflated 24-ward skyline">
+          <div class="studio-cap">
+            <b>Blender Cycles Diptych: The &ldquo;Missing South Mumbai&rdquo; Audit</b>
+            <b>Left (Microsoft 2026-11-12 only):</b> 7 of 9 Island City wards appear as a deep crimson void (0 buildings), flat gray cells reflect 0.0% height tags, and amber blocks mark super-merged slum blobs. <b>Right (MS + OSM + ML):</b> Full 24-ward 3D skyline restored (170,067 buildings, 3.92B sq ft).
+          </div>
+        </div>
+        <div class="studio-card">
+          <img src="renders/mumbai_fsi_maquette.webp" alt="Greater Mumbai 5,220-cell 3D FSI maquette">
+          <div class="studio-cap">
+            <b>Blender Cycles Maquette: Greater Mumbai 3D FSI (5,220 Real 250 m Cells)</b>
+            Height encodes realized net-buildable FSI (brass mast ticks: 1.0, 2.0, 3.5 max suburban cap). Color encodes DCPR 2034 Table 12 utilization: deep slate blue (&lt;0.55× headroom) → warm limestone (near cap) → terracotta/crimson (&gt;1.6×–2.1× over-cap hotspots).
+          </div>
+        </div>
+      </div>
+
+      <div class="studio-grid">
+        <div class="studio-card" data-turntable="five_city_regimes">
+          <div class="turntable-wrap">
+            <img class="tt-img" src="renders/five_city_regimes_frames/f_00.webp" alt="5-City FSI Regimes 360 turntable">
+            <img class="bp-svg" src="renders/five_city_regimes_blueprint.svg" alt="5-City FSI Regimes orthographic SVG blueprint">
+          </div>
+          <div class="turntable-bar">
+            <button class="pill tt-play" type="button">Play 360°</button>
+            <input class="tt-range" type="range" min="0" max="23" value="0" aria-label="Rotate 5-city sculpture">
+            <button class="pill tt-bp" type="button">SVG Blueprint</button>
+          </div>
+          <div class="studio-cap">
+            <b>Sculta 0.4.7 CAD · 5-City FSI Regimes &amp; Headroom (Drag to Orbit)</b>
+            Mumbai · Pune · Bengaluru · <b>Hyderabad (soaring violet uncapped GO 168 envelope)</b> · Chennai. Front row steps compare statutory caps vs. realized median FSI; rear monoliths pair Existing Stock (slate) with Untapped Headroom (emerald).
+          </div>
+        </div>
+
+        <div class="studio-card" data-turntable="mumbai_24wards_terraces">
+          <div class="turntable-wrap">
+            <img class="tt-img" src="renders/mumbai_24wards_terraces_frames/f_00.webp" alt="Mumbai 24-Ward Terraces 360 turntable">
+            <img class="bp-svg" src="renders/mumbai_24wards_terraces_blueprint.svg" alt="Mumbai 24-Ward Terraces orthographic SVG blueprint">
+          </div>
+          <div class="turntable-bar">
+            <button class="pill tt-play" type="button">Play 360°</button>
+            <input class="tt-range" type="range" min="0" max="23" value="0" aria-label="Rotate Mumbai 24-ward sculpture">
+            <button class="pill tt-bp" type="button">SVG Blueprint</button>
+          </div>
+          <div class="studio-cap">
+            <b>Sculta 0.4.7 CAD · Mumbai 24-Ward Realized FSI vs. Headroom (Drag to Orbit)</b>
+            Front south terrace: 9 Island City wards (red realized FSI, gray Table 12 cap). Rear north terrace: 15 Suburb wards (blue realized FSI). Emerald spires show untapped Table 12 headroom (Malad P/N 194M sq ft, K/E 144M, K/W 139M, S 134M).
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Cross-City Synthesis Figures</h2>
+      <div class="fig-grid">
+        <div class="fig-card"><img src="figures/07_five_city_ms_audit.png" alt="5-city Microsoft audit"><div>Microsoft 2026-11-12 coverage audit across all 5 metros (0% height tags in every city).</div></div>
+        <div class="fig-card"><img src="figures/08_five_city_fsi_regimes.png" alt="5-city FSI regimes"><div>Realized median FSI vs. statutory caps (Hyderabad GO 168 setback envelope highlighted).</div></div>
+        <div class="fig-card"><img src="figures/09_five_city_validation_headroom.png" alt="5-city validation and headroom"><div>5-fold Spatial Block CV scores, GHSL E2025 ward validation, and untapped FSI headroom.</div></div>
+      </div>
+    </section>
+
+    <footer>
+      <b>Sources &amp; Caveats:</b> Microsoft GlobalMLBuildingFootprints (2026-11-12) audited strictly alone, then conflated with non-overlapping local OpenStreetMap gap-fill footprints; EU JRC GHSL R2023A 100 m rasters; DataMeet municipal ward boundaries. Parcel proxies use clipped Voronoi cells (30 m cap), not official cadastres; Hyderabad G.O.Ms.No.168 has no hard numerical FSI cap so its red curve represents an indicative setback-height envelope benchmark. Local offline observatory (zero CDN).
+    </footer>
+  </main>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

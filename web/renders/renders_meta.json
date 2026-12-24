@@ -1,0 +1,38 @@
+{
+  "sculta": [
+    {
+      "slug": "five_city_regimes",
+      "engine": "Sculta 0.4.7 (--strict --scene)",
+      "frames": 24,
+      "hero_webp": "renders/five_city_regimes_hero.webp",
+      "blueprint_svg": "renders/five_city_regimes_blueprint.svg",
+      "frames_pattern": "renders/five_city_regimes_frames/f_{i:02d}.webp",
+      "wall_seconds": 1.18
+    },
+    {
+      "slug": "mumbai_24wards_terraces",
+      "engine": "Sculta 0.4.7 (--strict --scene)",
+      "frames": 24,
+      "hero_webp": "renders/mumbai_24wards_terraces_hero.webp",
+      "blueprint_svg": "renders/mumbai_24wards_terraces_blueprint.svg",
+      "frames_pattern": "renders/mumbai_24wards_terraces_frames/f_{i:02d}.webp",
+      "wall_seconds": 1.25
+    }
+  ],
+  "blender": [
+    {
+      "slug": "mumbai_fsi_maquette",
+      "engine": "Blender 4.2.3 Cycles (24 spp, AgX + OIDN)",
+      "resolution": "1440x900",
+      "webp": "renders/mumbai_fsi_maquette.webp",
+      "wall_seconds": 26.41
+    },
+    {
+      "slug": "mumbai_ms_gap_diptych",
+      "engine": "Blender 4.2.3 Cycles (24 spp, AgX + OIDN)",
+      "resolution": "1440x900",
+      "webp": "renders/mumbai_ms_gap_diptych.webp",
+      "wall_seconds": 22.16
+    }
+  ]
+}
